@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GMAT Practice</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header id="topbar">
+  <strong>GMAT Practice</strong>
+  <nav id="nav">
+    <button data-go="setup">Làm bài</button>
+    <button data-go="history">Lịch sử</button>
+  </nav>
+  <div id="quizbar" hidden>
+    <span id="progress"></span>
+    <span id="timer"></span>
+  </div>
+</header>
+
+<main>
+  <!-- Thiết lập bài làm -->
+  <section id="setup" class="screen">
+    <div id="bank-info" class="card"></div>
+    <div id="bank-errors" class="card errors" hidden></div>
+    <form id="setup-form" class="card">
+      <h2>Tạo bài làm</h2>
+      <label>Section
+        <select name="section">
+          <option value="Q">Quantitative</option>
+          <option value="V">Verbal</option>
+          <option value="DI">Data Insights</option>
+          <option value="ALL">Tất cả (trộn)</option>
+        </select>
+      </label>
+      <fieldset><legend>Dạng câu hỏi</legend><div id="type-filter" class="checks"></div></fieldset>
+      <fieldset><legend>Độ khó</legend><div id="diff-filter" class="checks"></div></fieldset>
+      <label>Tag (cách nhau bởi dấu phẩy, để trống = tất cả)
+        <input name="tags" placeholder="vd: algebra, weaken">
+      </label>
+      <div class="row">
+        <label>Số câu <input name="count" type="number" min="1" value="21"></label>
+        <label>Thời gian (phút, 0 = không giới hạn) <input name="minutes" type="number" min="0" value="45"></label>
+      </div>
+      <label>Chọn câu
+        <select name="pool">
+          <option value="fresh">Ưu tiên câu chưa làm, rồi câu từng sai</option>
+          <option value="wrong">Chỉ câu làm sai lần gần nhất</option>
+          <option value="random">Ngẫu nhiên hoàn toàn</option>
+        </select>
+      </label>
+      <p id="pool-count" class="muted"></p>
+      <button type="submit" class="primary">Bắt đầu</button>
+    </form>
+  </section>
+
+  <!-- Làm bài -->
+  <section id="quiz" class="screen" hidden>
+    <div id="q-area"></div>
+    <div id="q-controls">
+      <button id="btn-prev">← Câu trước</button>
+      <button id="btn-flag">⚑ Đánh dấu</button>
+      <button id="btn-next">Câu sau →</button>
+      <button id="btn-submit" class="primary">Nộp bài</button>
+    </div>
+    <div id="palette"></div>
+  </section>
+
+  <!-- Kết quả -->
+  <section id="results" class="screen" hidden></section>
+
+  <!-- Lịch sử -->
+  <section id="history" class="screen" hidden>
+    <div class="card">
+      <h2>Lịch sử làm bài</h2>
+      <div class="row">
+        <button id="btn-export">Xuất JSON</button>
+        <label class="filebtn">Nhập JSON<input id="file-import" type="file" accept=".json" hidden></label>
+        <button id="btn-clear" class="danger">Xoá lịch sử</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+    <div class="card">
+      <h2>Tỷ lệ đúng theo dạng</h2>
+      <div id="history-stats"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
