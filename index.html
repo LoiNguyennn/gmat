@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GMAT Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/sizes.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/borders.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/shadows.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-props@1.7.23/easings.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="style.css">
 <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -13,45 +20,50 @@
 </head>
 <body>
 <header id="topbar">
-  <strong>GMAT Practice</strong>
+  <span class="brand" id="brand">GMAT Practice</span>
   <nav id="nav">
     <button data-go="home">Đề thi</button>
     <button data-go="history">Lịch sử</button>
   </nav>
   <div id="quizbar" hidden>
-    <span id="progress"></span>
-    <span id="timer"></span>
+    <div class="where"><span class="exam-name" id="bar-exam"></span><span class="sec-name" id="bar-sec"></span></div>
+    <span id="progress" class="num"></span>
+    <span id="timer" class="timer" role="timer"></span>
   </div>
 </header>
 
 <main>
   <!-- Danh sách đề -->
   <section id="home" class="screen">
-    <div id="bank-errors" class="card errors" hidden></div>
-    <div class="card">
-      <h2>Đề thi</h2>
-      <p id="random-wrap"><button id="btn-random" class="primary">🎲 Làm đề ngẫu nhiên</button> <span id="random-note" class="muted"></span></p>
-      <div id="exam-list"><p class="muted">Đang tải đề...</p></div>
+    <div id="bank-errors" class="panel errors" hidden></div>
+    <div class="page-head">
+      <h1>Đề thi</h1>
+      <span id="random-note" class="muted small"></span>
+      <button id="btn-random" class="primary">Làm đề ngẫu nhiên</button>
     </div>
+    <div id="exam-list"><p class="muted">Đang tải đề…</p></div>
   </section>
 
   <!-- Làm bài -->
   <section id="exam" class="screen" hidden>
     <div id="q-area"></div>
-    <div id="q-controls">
-      <button id="btn-prev">← Câu trước</button>
-      <button id="btn-flag">⚑ Đánh dấu</button>
-      <button id="btn-next">Câu sau →</button>
-      <button id="btn-end" class="primary"></button>
+    <div id="bottombar">
+      <div id="palette" aria-label="Danh sách câu"></div>
+      <div class="actions">
+        <button id="btn-prev">Câu trước</button>
+        <button id="btn-flag" aria-pressed="false">Đánh dấu</button>
+        <button id="btn-next">Câu sau</button>
+        <button id="btn-end" class="primary"></button>
+      </div>
     </div>
-    <div id="palette"></div>
   </section>
 
   <!-- Chuyển section -->
   <section id="break" class="screen" hidden>
-    <div class="card center">
+    <div class="handover">
+      <h1 id="break-title"></h1>
       <p id="break-text"></p>
-      <button id="btn-next-section" class="primary"></button>
+      <button id="btn-next-section" class="primary big"></button>
     </div>
   </section>
 
@@ -60,20 +72,28 @@
 
   <!-- Lịch sử -->
   <section id="history" class="screen" hidden>
-    <div class="card">
-      <h2>Lịch sử làm bài</h2>
-      <div class="row">
+    <div class="page-head">
+      <h1>Lịch sử</h1>
+      <div class="actions">
         <button id="btn-export">Xuất JSON</button>
         <label class="filebtn">Nhập JSON<input id="file-import" type="file" accept=".json" hidden></label>
         <button id="btn-clear" class="danger">Xoá lịch sử</button>
       </div>
-      <div id="history-list"></div>
     </div>
-    <div class="card">
-      <h2>Tỷ lệ đúng theo dạng</h2>
+    <div id="history-list"></div>
+    <div>
+      <h2>Tỷ lệ đúng theo dạng câu</h2>
       <div id="history-stats"></div>
     </div>
   </section>
 </main>
+
+<dialog id="dlg">
+  <p id="dlg-msg"></p>
+  <div class="actions">
+    <button id="dlg-cancel">Huỷ</button>
+    <button id="dlg-ok" class="primary">OK</button>
+  </div>
+</dialog>
 </body>
 </html>
