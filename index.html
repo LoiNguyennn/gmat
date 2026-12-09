@@ -15,7 +15,7 @@
 <header id="topbar">
   <strong>GMAT Practice</strong>
   <nav id="nav">
-    <button data-go="setup">Làm bài</button>
+    <button data-go="home">Đề thi</button>
     <button data-go="history">Lịch sử</button>
   </nav>
   <div id="quizbar" hidden>
@@ -25,51 +25,34 @@
 </header>
 
 <main>
-  <!-- Thiết lập bài làm -->
-  <section id="setup" class="screen">
-    <div id="bank-info" class="card"></div>
+  <!-- Danh sách đề -->
+  <section id="home" class="screen">
     <div id="bank-errors" class="card errors" hidden></div>
-    <form id="setup-form" class="card">
-      <h2>Tạo bài làm</h2>
-      <label>Section
-        <select name="section">
-          <option value="Q">Quantitative</option>
-          <option value="V">Verbal</option>
-          <option value="DI">Data Insights</option>
-          <option value="ALL">Tất cả (trộn)</option>
-        </select>
-      </label>
-      <fieldset><legend>Dạng câu hỏi</legend><div id="type-filter" class="checks"></div></fieldset>
-      <fieldset><legend>Độ khó</legend><div id="diff-filter" class="checks"></div></fieldset>
-      <label>Tag (cách nhau bởi dấu phẩy, để trống = tất cả)
-        <input name="tags" placeholder="vd: algebra, weaken">
-      </label>
-      <div class="row">
-        <label>Số câu <input name="count" type="number" min="1" value="21"></label>
-        <label>Thời gian (phút, 0 = không giới hạn) <input name="minutes" type="number" min="0" value="45"></label>
-      </div>
-      <label>Chọn câu
-        <select name="pool">
-          <option value="fresh">Ưu tiên câu chưa làm, rồi câu từng sai</option>
-          <option value="wrong">Chỉ câu làm sai lần gần nhất</option>
-          <option value="random">Ngẫu nhiên hoàn toàn</option>
-        </select>
-      </label>
-      <p id="pool-count" class="muted"></p>
-      <button type="submit" class="primary">Bắt đầu</button>
-    </form>
+    <div class="card">
+      <h2>Đề thi</h2>
+      <p id="random-wrap"><button id="btn-random" class="primary">🎲 Làm đề ngẫu nhiên</button> <span id="random-note" class="muted"></span></p>
+      <div id="exam-list"><p class="muted">Đang tải đề...</p></div>
+    </div>
   </section>
 
   <!-- Làm bài -->
-  <section id="quiz" class="screen" hidden>
+  <section id="exam" class="screen" hidden>
     <div id="q-area"></div>
     <div id="q-controls">
       <button id="btn-prev">← Câu trước</button>
       <button id="btn-flag">⚑ Đánh dấu</button>
       <button id="btn-next">Câu sau →</button>
-      <button id="btn-submit" class="primary">Nộp bài</button>
+      <button id="btn-end" class="primary"></button>
     </div>
     <div id="palette"></div>
+  </section>
+
+  <!-- Chuyển section -->
+  <section id="break" class="screen" hidden>
+    <div class="card center">
+      <p id="break-text"></p>
+      <button id="btn-next-section" class="primary"></button>
+    </div>
   </section>
 
   <!-- Kết quả -->

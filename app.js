@@ -1,10 +1,11 @@
 'use strict';
 
 // ---------- Hằng số ----------
-const TYPE_SECTION = { PS: 'Q', CR: 'V', RC: 'V', DS: 'DI', TPA: 'DI', TA: 'DI', GI: 'DI', MSR: 'DI' };
-const SECTION_NAMES = { Q: 'Quantitative', V: 'Verbal', DI: 'Data Insights', ALL: 'Tất cả' };
-const SECTION_DEFAULTS = { Q: [21, 45], V: [23, 45], DI: [20, 45], ALL: [20, 45] };
-const SHUFFLE_OPTION_TYPES = new Set(['CR', 'RC']); // PS, MSR giữ thứ tự (đáp án số xếp tăng dần), DS cố định
+const TYPES = ['PS', 'DS', 'CR', 'RC', 'TPA', 'TA', 'GI', 'MSR'];
+const SECTIONS = [
+  { n: 1, name: 'Section 1 · Quantitative', minutes: 45 },
+  { n: 2, name: 'Section 2 · Data Insights & Verbal', minutes: 45 },
+];
 const OPT_COLS = ['a', 'b', 'c', 'd', 'e', 'f'];
 const LETTERS = 'ABCDEF';
 const DS_OPTIONS = [
@@ -14,11 +15,11 @@ const DS_OPTIONS = [
   'EACH statement ALONE is sufficient.',
   'Statements (1) and (2) TOGETHER are NOT sufficient.',
 ];
-const STORE_KEY = 'gmat-practice-v1';
+const STORE_KEY = 'gmat-za-v1';
 
 // ---------- Trạng thái ----------
-const bank = { questions: [], byId: new Map(), errors: [] };
-let quiz = null;
+const bank = { exams: [], byId: new Map(), errors: [] };
+let run = null; // bài đang làm
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -30,14 +31,9 @@ function loadStore() {
 }
 function saveStore(s) { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
 
-// Kết quả lần làm gần nhất của mỗi câu: id -> true/false
-function lastResults() {
-  const m = new Map();
-  for (const s of loadStore().sessions) for (const it of s.items) m.set(it.id, it.ok);
-  return m;
-}
-
 // ---------- Đọc đề từ Excel ----------
+// Mỗi sheet (không bắt đầu bằng "_", có cột type + question) là một đề.
+// Sheet "stimuli" chứa bài đọc RC / tab MSR; các sheet còn lại là bảng số liệu cho [table:tên].
 const split = (s, sep) => String(s ?? '').split(sep).map(x => x.trim()).filter(Boolean);
 
 async function loadBank() {
@@ -61,49 +57,51 @@ async function loadBank() {
 
 function parseWorkbook(wb, file) {
   const ctx = { file, tables: {}, stimuli: {} };
-  const qSheets = [];
+  const examSheets = [];
   for (const name of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: false, blankrows: false });
     if (!rows.length) continue;
     const head = rows[0].map(h => String(h).trim().toLowerCase());
     const toObj = row => Object.fromEntries(head.map((h, i) => [h, String(row[i] ?? '').trim()]));
-    if (head.includes('id') && head.includes('type')) {
-      qSheets.push({ name, rows: rows.slice(1).map(toObj) });
-    } else if (name.trim().toLowerCase() === 'stimuli') {
+    if (name.trim().toLowerCase() === 'stimuli') {
       for (const r of rows.slice(1).map(toObj)) {
         if (!r.group) continue;
         (ctx.stimuli[r.group.toLowerCase()] ??= []).push({ title: r.title || 'Tab', content: r.content });
       }
+    } else if (!name.startsWith('_') && head.includes('type') && head.includes('question')) {
+      examSheets.push({ name, rows: rows.slice(1).map(toObj) });
     } else {
       ctx.tables[name.trim().toLowerCase()] = rows.map(r => r.map(c => String(c).trim()));
     }
   }
-  for (const sh of qSheets) {
+  for (const sh of examSheets) {
+    const exam = { id: file + '/' + sh.name, name: sh.name, file, questions: [] };
+    const seen = new Set();
     sh.rows.forEach((r, i) => {
-      if (!r.id && !r.question) return;
-      const where = `${file} › ${sh.name} › dòng ${i + 2}${r.id ? ' (' + r.id + ')' : ''}`;
+      if (!r.question) return; // dòng chưa soạn
       try {
         const q = buildQuestion(r, ctx);
-        if (bank.byId.has(q.id)) throw new Error(`id "${q.id}" bị trùng`);
-        bank.questions.push(q);
-        bank.byId.set(q.id, q);
+        q.no = r.no || String(i + 1);
+        if (seen.has(q.no)) throw new Error(`no "${q.no}" bị trùng trong đề`);
+        seen.add(q.no);
+        exam.questions.push(q);
       } catch (e) {
-        bank.errors.push(`${where}: ${e.message}`);
+        bank.errors.push(`${file} › ${sh.name} › dòng ${i + 2}: ${e.message}`);
       }
     });
+    if (exam.questions.length) {
+      bank.exams.push(exam);
+      bank.byId.set(exam.id, exam);
+    }
   }
 }
 
 function buildQuestion(r, ctx) {
   const type = r.type.toUpperCase();
-  if (!r.id) throw new Error('thiếu id');
-  if (!TYPE_SECTION[type]) throw new Error(`type "${r.type}" không hợp lệ (dùng ${Object.keys(TYPE_SECTION).join(', ')})`);
-  if (!r.question) throw new Error('thiếu nội dung câu hỏi');
-  const q = {
-    id: r.id, type, section: TYPE_SECTION[type], difficulty: r.difficulty || '',
-    tags: split(r.tags, ',').map(t => t.toLowerCase()), group: (r.group || '').toLowerCase(),
-    text: r.question, explanation: r.explanation || '', ctx,
-  };
+  if (!TYPES.includes(type)) throw new Error(`type "${r.type}" không hợp lệ (dùng ${TYPES.join(', ')})`);
+  const section = +r.section;
+  if (!SECTIONS.some(s => s.n === section)) throw new Error(`section "${r.section}" không hợp lệ (dùng ${SECTIONS.map(s => s.n).join(' hoặc ')})`);
+  const q = { type, section, group: (r.group || '').toLowerCase(), text: r.question, explanation: r.explanation || '', ctx };
   const opts = OPT_COLS.map(c => r[c] || '').filter(Boolean);
   const parts = split(r.parts, '|');
   const ans = split(r.answer, '|');
@@ -233,8 +231,8 @@ function stimulusHtml(q) {
     '</div>';
 }
 
-// Phần câu hỏi. mode: 'quiz' | 'review'. resp: mảng chỉ số đã chọn. order: thứ tự hiển thị đáp án (mcq).
-function questionHtml(q, resp, mode, order, name) {
+// Phần câu hỏi. mode: 'exam' | 'review'. resp: mảng chỉ số đã chọn.
+function questionHtml(q, resp, mode, name) {
   const dis = mode === 'review' ? ' disabled' : '';
   const mark = (i, k) => mode !== 'review' ? '' :
     (q.answer[i] === k ? ' is-correct' : resp?.[i] === k ? ' is-wrong' : '');
@@ -242,9 +240,9 @@ function questionHtml(q, resp, mode, order, name) {
   let body = '';
 
   if (q.format === 'mcq') {
-    body = '<div class="options">' + order.map((k, pos) =>
+    body = '<div class="options">' + q.options.map((o, k) =>
       `<label class="opt${mark(0, k)}"><input type="radio" name="${name}-0" data-part="0" value="${k}"${chk(0, k)}${dis}>` +
-      `<span class="letter">${LETTERS[pos]}</span><span>${rich(q.options[k], q.ctx)}</span></label>`).join('') + '</div>';
+      `<span class="letter">${LETTERS[k]}</span><span>${rich(o, q.ctx)}</span></label>`).join('') + '</div>';
   } else if (q.format === 'tpa') {
     body = '<table class="grid"><thead><tr>' + q.cols.map(c => `<th>${esc(c)}</th>`).join('') + '<th></th></tr></thead><tbody>' +
       q.options.map((o, k) => '<tr>' + [0, 1].map(i =>
@@ -265,9 +263,9 @@ function questionHtml(q, resp, mode, order, name) {
   return `<div class="question"><div class="qtext">${rich(q.text, q.ctx, blank)}</div>${body}</div>`;
 }
 
-function fullQuestionHtml(q, resp, mode, order, name) {
+function fullQuestionHtml(q, resp, mode, name) {
   const stim = stimulusHtml(q);
-  const qh = questionHtml(q, resp, mode, order, name);
+  const qh = questionHtml(q, resp, mode, name);
   return stim ? `<div class="split">${stim}${qh}</div>` : qh;
 }
 
@@ -282,260 +280,229 @@ document.addEventListener('click', e => {
 
 const isAnswered = (q, resp) => !!resp && q.answer.every((_, i) => resp[i] !== undefined && resp[i] !== null);
 const isCorrect = (q, resp) => !!resp && q.answer.every((a, i) => resp[i] === a);
-
-// ---------- Màn hình ----------
-function show(id) {
-  $$('.screen').forEach(s => s.hidden = s.id !== id);
-  const inQuiz = id === 'quiz';
-  $('#nav').hidden = inQuiz;
-  $('#quizbar').hidden = !inQuiz;
-  window.scrollTo(0, 0);
-  if (id === 'history') renderHistory();
-  if (id === 'setup') updatePoolCount();
-}
-$$('#nav [data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-
-// ---------- Thiết lập ----------
-const form = $('#setup-form');
-
-function renderBankInfo() {
-  const cnt = {};
-  for (const q of bank.questions) cnt[q.type] = (cnt[q.type] || 0) + 1;
-  const parts = Object.entries(cnt).map(([t, n]) => `${t}: ${n}`).join(' · ');
-  $('#bank-info').innerHTML = `<b>Ngân hàng đề:</b> ${bank.questions.length} câu` + (parts ? ` <span class="muted">(${parts})</span>` : '');
-  const err = $('#bank-errors');
-  err.hidden = !bank.errors.length;
-  err.innerHTML = `<b>${bank.errors.length} lỗi khi đọc đề (các dòng này bị bỏ qua):</b><ul>` +
-    bank.errors.map(e => `<li>${esc(e)}</li>`).join('') + '</ul>';
-}
-
-function renderFilters() {
-  const sec = form.section.value;
-  const inSec = bank.questions.filter(q => sec === 'ALL' || q.section === sec);
-  const types = Object.keys(TYPE_SECTION).filter(t => sec === 'ALL' || TYPE_SECTION[t] === sec);
-  $('#type-filter').innerHTML = types.map(t => {
-    const n = inSec.filter(q => q.type === t).length;
-    return `<label><input type="checkbox" name="type" value="${t}"${n ? ' checked' : ''}> ${t} <span class="muted">(${n})</span></label>`;
-  }).join('');
-  const diffs = [...new Set(inSec.map(q => q.difficulty).filter(Boolean))].sort();
-  $('#diff-filter').innerHTML = diffs.length
-    ? diffs.map(d => `<label><input type="checkbox" name="diff" value="${esc(d)}" checked> ${esc(d)}</label>`).join('')
-    : '<span class="muted">(chưa có câu nào ghi độ khó)</span>';
-  const [c, m] = SECTION_DEFAULTS[sec];
-  form.count.value = c;
-  form.minutes.value = m;
-  updatePoolCount();
-}
-
-function readSettings() {
-  return {
-    section: form.section.value,
-    types: new Set($$('input[name=type]:checked', form).map(i => i.value)),
-    diffs: new Set($$('input[name=diff]:checked', form).map(i => i.value)),
-    hasDiffFilter: $$('input[name=diff]', form).length > 0,
-    tags: split(form.tags.value, ',').map(t => t.toLowerCase()),
-    count: Math.max(1, +form.count.value || 1),
-    minutes: Math.max(0, +form.minutes.value || 0),
-    pool: form.pool.value,
-  };
-}
-
-function filterPool(s) {
-  const last = lastResults();
-  return bank.questions.filter(q =>
-    (s.section === 'ALL' || q.section === s.section) &&
-    s.types.has(q.type) &&
-    (!s.hasDiffFilter || !q.difficulty || s.diffs.has(q.difficulty)) &&
-    (!s.tags.length || s.tags.some(t => q.tags.includes(t))) &&
-    (s.pool !== 'wrong' || last.get(q.id) === false));
-}
-
-function updatePoolCount() {
-  if (!bank.questions.length) return;
-  $('#pool-count').textContent = `Có ${filterPool(readSettings()).length} câu phù hợp bộ lọc.`;
-}
-
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// Chọn câu: câu cùng group (bài đọc RC, bộ MSR) luôn đi liền nhau
-function pickQuestions(s) {
-  const last = lastResults();
-  const units = new Map();
-  for (const q of filterPool(s)) {
-    const key = q.group ? q.ctx.file + '::' + q.group : 'id::' + q.id;
-    (units.get(key) ?? units.set(key, []).get(key)).push(q);
-  }
-  let list = shuffle([...units.values()]);
-  if (s.pool === 'fresh') {
-    const rank = u => u.some(q => !last.has(q.id)) ? 0 : u.some(q => last.get(q.id) === false) ? 1 : 2;
-    list = list.map(u => [rank(u), u]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  }
-  const out = [];
-  for (const u of list) {
-    if (out.length >= s.count) break;
-    if (out.length + u.length <= s.count) out.push(...u);
-  }
-  return out;
-}
-
-form.section.onchange = renderFilters;
-form.addEventListener('change', e => { if (e.target.name !== 'section') updatePoolCount(); });
-form.tags.oninput = updatePoolCount;
-form.onsubmit = e => {
-  e.preventDefault();
-  const s = readSettings();
-  const qs = pickQuestions(s);
-  if (!qs.length) return alert('Không có câu nào phù hợp bộ lọc.');
-  startQuiz(qs, s);
-};
-
-// ---------- Làm bài ----------
-function startQuiz(qs, s) {
-  quiz = {
-    settings: { section: s.section, minutes: s.minutes },
-    items: qs.map(q => ({
-      q,
-      order: q.format === 'mcq' && SHUFFLE_OPTION_TYPES.has(q.type) ? shuffle(q.options.map((_, i) => i)) : q.options?.map((_, i) => i),
-      resp: [],
-      flag: false,
-      time: 0,
-    })),
-    idx: 0,
-    start: Date.now(),
-    lastSwitch: Date.now(),
-  };
-  quiz.deadline = s.minutes ? quiz.start + s.minutes * 60000 : null;
-  quiz.timerId = setInterval(tick, 1000);
-  show('quiz');
-  tick();
-  renderCurrent();
-}
-
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const fmt = ms => {
   const t = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
+// ---------- Màn hình ----------
+function show(id) {
+  $$('.screen').forEach(s => s.hidden = s.id !== id);
+  const inRun = id === 'exam' || id === 'break';
+  $('#nav').hidden = inRun;
+  $('#quizbar').hidden = id !== 'exam';
+  window.scrollTo(0, 0);
+  if (id === 'home') renderHome();
+  if (id === 'history') renderHistory();
+}
+$$('#nav [data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+
+// ---------- Danh sách đề ----------
+function lastSessionByExam() {
+  const m = new Map();
+  for (const s of loadStore().sessions) m.set(s.examId, s);
+  return m;
+}
+
+function renderHome() {
+  const err = $('#bank-errors');
+  err.hidden = !bank.errors.length;
+  err.innerHTML = `<b>${bank.errors.length} lỗi khi đọc đề (các dòng này bị bỏ qua):</b><ul>` +
+    bank.errors.map(e => `<li>${esc(e)}</li>`).join('') + '</ul>';
+
+  $('#random-wrap').hidden = !bank.exams.length;
+  if (!bank.exams.length) {
+    $('#exam-list').innerHTML = '<p class="muted">Chưa có đề nào. Thêm file Excel vào data/ và data/manifest.json.</p>';
+    return;
+  }
+  const last = lastSessionByExam();
+  const fresh = bank.exams.filter(e => !last.has(e.id)).length;
+  $('#random-note').textContent = fresh ? `Ưu tiên đề chưa làm (còn ${fresh}/${bank.exams.length} đề)` : `Đã làm hết ${bank.exams.length} đề, chọn ngẫu nhiên trong tất cả`;
+  const count = (e, n) => e.questions.filter(q => q.section === n).length;
+  $('#exam-list').innerHTML = `
+    <table class="data"><thead><tr><th>Đề</th><th>File</th>${SECTIONS.map(s => `<th>S${s.n}</th>`).join('')}<th>Lần gần nhất</th><th></th></tr></thead><tbody>
+    ${bank.exams.map(e => {
+      const s = last.get(e.id);
+      return `<tr><td><b>${esc(e.name)}</b></td><td class="muted">${esc(e.file)}</td>
+        ${SECTIONS.map(sec => `<td>${count(e, sec.n)} câu</td>`).join('')}
+        <td>${s ? `${s.correct}/${s.total} (${pct(s.correct, s.total)}%) · ${new Date(s.date).toLocaleDateString('vi-VN')}` : '<span class="muted">Chưa làm</span>'}</td>
+        <td><button data-exam="${esc(e.id)}">Làm</button></td></tr>`;
+    }).join('')}
+    </tbody></table>`;
+}
+
+$('#exam-list').onclick = e => {
+  const b = e.target.closest('button[data-exam]');
+  if (b) startExam(bank.byId.get(b.dataset.exam));
+};
+$('#btn-random').onclick = () => {
+  const last = lastSessionByExam();
+  const fresh = bank.exams.filter(e => !last.has(e.id));
+  const pool = fresh.length ? fresh : bank.exams;
+  startExam(pool[Math.floor(Math.random() * pool.length)]);
+};
+
+// ---------- Làm bài ----------
+function startExam(exam) {
+  const secs = SECTIONS.map(s => ({
+    ...s,
+    items: exam.questions.filter(q => q.section === s.n).map(q => ({ q, resp: [], flag: false, time: 0 })),
+  })).filter(s => s.items.length);
+  run = { exam, secs, si: 0, idx: 0, date: new Date().toISOString() };
+  startSection();
+}
+
+const curSec = () => run.secs[run.si];
+const curItem = () => curSec().items[run.idx];
+
+function startSection() {
+  const sec = curSec();
+  sec.start = Date.now();
+  run.idx = 0;
+  run.lastSwitch = sec.start;
+  run.deadline = sec.start + sec.minutes * 60000;
+  run.timerId = setInterval(tick, 1000);
+  $('#btn-end').textContent = run.si === run.secs.length - 1 ? 'Nộp bài' : 'Kết thúc section';
+  show('exam');
+  tick();
+  renderCurrent();
+}
+
 function tick() {
-  const now = Date.now();
-  if (quiz.deadline) {
-    const left = quiz.deadline - now;
-    $('#timer').textContent = '⏱ ' + fmt(left);
-    $('#timer').classList.toggle('low', left < 5 * 60000);
-    if (left <= 0) { alert('Hết giờ!'); finishQuiz(); }
-  } else {
-    $('#timer').textContent = '⏱ ' + fmt(now - quiz.start);
+  const left = run.deadline - Date.now();
+  $('#timer').textContent = '⏱ ' + fmt(left);
+  $('#timer').classList.toggle('low', left < 5 * 60000);
+  if (left <= 0) {
+    clearInterval(run.timerId);
+    alert(`Hết giờ ${curSec().name}!`);
+    endSection();
   }
 }
 
 function switchTo(i) {
   const now = Date.now();
-  quiz.items[quiz.idx].time += now - quiz.lastSwitch;
-  quiz.lastSwitch = now;
-  quiz.idx = i;
+  curItem().time += now - run.lastSwitch;
+  run.lastSwitch = now;
+  run.idx = i;
   renderCurrent();
 }
 
 function renderCurrent() {
-  const it = quiz.items[quiz.idx];
+  const sec = curSec(), it = curItem();
   const area = $('#q-area');
-  area.innerHTML = `<div class="qmeta">Câu ${quiz.idx + 1} · ${it.q.type}</div>` +
-    fullQuestionHtml(it.q, it.resp, 'quiz', it.order, 'q');
+  area.innerHTML = `<div class="qmeta">${esc(run.exam.name)} · ${esc(sec.name)} · Câu ${run.idx + 1} · ${it.q.type}</div>` +
+    fullQuestionHtml(it.q, it.resp, 'exam', 'q');
   renderMath(area);
-  $('#progress').textContent = `Câu ${quiz.idx + 1}/${quiz.items.length}`;
-  $('#btn-prev').disabled = quiz.idx === 0;
-  $('#btn-next').disabled = quiz.idx === quiz.items.length - 1;
+  $('#progress').textContent = `S${sec.n} · Câu ${run.idx + 1}/${sec.items.length}`;
+  $('#btn-prev').disabled = run.idx === 0;
+  $('#btn-next').disabled = run.idx === sec.items.length - 1;
   $('#btn-flag').classList.toggle('on', it.flag);
   renderPalette();
 }
 
 function renderPalette() {
-  $('#palette').innerHTML = quiz.items.map((it, i) =>
-    `<button data-i="${i}" class="${i === quiz.idx ? 'cur ' : ''}${isAnswered(it.q, it.resp) ? 'done ' : ''}${it.flag ? 'flag' : ''}">${i + 1}</button>`).join('');
+  $('#palette').innerHTML = curSec().items.map((it, i) =>
+    `<button data-i="${i}" class="${i === run.idx ? 'cur ' : ''}${isAnswered(it.q, it.resp) ? 'done ' : ''}${it.flag ? 'flag' : ''}">${i + 1}</button>`).join('');
 }
 
 $('#q-area').addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.part === undefined) return;
-  const it = quiz.items[quiz.idx];
-  it.resp[+el.dataset.part] = el.value === '' ? undefined : +el.value;
+  curItem().resp[+el.dataset.part] = el.value === '' ? undefined : +el.value;
   renderPalette();
 });
 $('#palette').onclick = e => { const b = e.target.closest('button'); if (b) switchTo(+b.dataset.i); };
-$('#btn-prev').onclick = () => switchTo(quiz.idx - 1);
-$('#btn-next').onclick = () => switchTo(quiz.idx + 1);
-$('#btn-flag').onclick = () => { const it = quiz.items[quiz.idx]; it.flag = !it.flag; renderCurrent(); };
-$('#btn-submit').onclick = () => {
-  const left = quiz.items.filter(it => !isAnswered(it.q, it.resp)).length;
-  if (confirm(left ? `Còn ${left} câu chưa trả lời đủ. Nộp bài?` : 'Nộp bài?')) finishQuiz();
+$('#btn-prev').onclick = () => switchTo(run.idx - 1);
+$('#btn-next').onclick = () => switchTo(run.idx + 1);
+$('#btn-flag').onclick = () => { const it = curItem(); it.flag = !it.flag; renderCurrent(); };
+$('#btn-end').onclick = () => {
+  const left = curSec().items.filter(it => !isAnswered(it.q, it.resp)).length;
+  const what = run.si === run.secs.length - 1 ? 'Nộp bài' : 'Kết thúc section này (không quay lại được)';
+  if (confirm((left ? `Còn ${left} câu chưa trả lời đủ. ` : '') + what + '?')) {
+    clearInterval(run.timerId);
+    endSection();
+  }
 };
-window.addEventListener('beforeunload', e => { if (quiz) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (run) e.preventDefault(); });
 
-function finishQuiz() {
-  clearInterval(quiz.timerId);
-  quiz.items[quiz.idx].time += Date.now() - quiz.lastSwitch;
-  const items = quiz.items.map(it => ({
-    id: it.q.id, type: it.q.type, resp: it.resp, order: it.order,
-    ok: isCorrect(it.q, it.resp), time: it.time,
+function endSection() {
+  const sec = curSec();
+  const now = Date.now();
+  curItem().time += now - run.lastSwitch;
+  sec.elapsed = Math.min(now - sec.start, sec.minutes * 60000);
+  if (run.si === run.secs.length - 1) return finishExam();
+  run.si++;
+  const next = curSec();
+  $('#break-text').innerHTML = `Đã xong <b>${esc(sec.name)}</b>.<br>Tiếp theo: <b>${esc(next.name)}</b> · ${next.items.length} câu · ${next.minutes} phút.`;
+  $('#btn-next-section').textContent = `Bắt đầu Section ${next.n}`;
+  show('break');
+}
+$('#btn-next-section').onclick = startSection;
+
+function finishExam() {
+  const sections = run.secs.map(s => ({
+    n: s.n, name: s.name, elapsed: s.elapsed,
+    items: s.items.map(it => ({ no: it.q.no, type: it.q.type, resp: it.resp, ok: isCorrect(it.q, it.resp), time: it.time })),
   }));
+  const all = sections.flatMap(s => s.items);
   const session = {
-    date: new Date().toISOString(),
-    section: quiz.settings.section,
-    minutes: quiz.settings.minutes,
-    elapsed: Date.now() - quiz.start,
-    total: items.length,
-    correct: items.filter(i => i.ok).length,
-    items,
+    date: run.date, examId: run.exam.id, examName: run.exam.name, sections,
+    total: all.length, correct: all.filter(i => i.ok).length,
+    elapsed: sections.reduce((a, s) => a + s.elapsed, 0),
   };
   const store = loadStore();
   store.sessions.push(session);
   saveStore(store);
-  quiz = null;
+  run = null;
   renderResults(session);
   show('results');
 }
 
 // ---------- Kết quả ----------
 function renderResults(s) {
+  const exam = bank.byId.get(s.examId);
+  const all = s.sections.flatMap(sec => sec.items);
   const byType = {};
-  for (const it of s.items) {
+  for (const it of all) {
     const b = byType[it.type] ??= { n: 0, ok: 0, time: 0 };
     b.n++; b.ok += it.ok; b.time += it.time;
   }
   const el = $('#results');
   el.innerHTML = `
     <div class="card">
-      <h2>Kết quả · ${SECTION_NAMES[s.section]} · ${new Date(s.date).toLocaleString('vi-VN')}</h2>
-      <p class="score">${s.correct}/${s.total} <span class="muted">(${Math.round(100 * s.correct / s.total)}%)</span></p>
-      <p>Thời gian: ${fmt(s.elapsed)} · Trung bình ${fmt(s.elapsed / s.total)}/câu</p>
-      <table class="data"><thead><tr><th>Dạng</th><th>Đúng</th><th>TB thời gian</th></tr></thead><tbody>
-        ${Object.entries(byType).map(([t, b]) => `<tr><td>${t}</td><td>${b.ok}/${b.n}</td><td>${fmt(b.time / b.n)}</td></tr>`).join('')}
-      </tbody></table>
+      <h2>Kết quả · ${esc(s.examName)} · ${new Date(s.date).toLocaleString('vi-VN')}</h2>
+      <p class="score">${s.correct}/${s.total} <span class="muted">(${pct(s.correct, s.total)}%)</span></p>
+      <div class="row tables">
+        <table class="data"><thead><tr><th>Section</th><th>Đúng</th><th>Thời gian</th></tr></thead><tbody>
+          ${s.sections.map(sec => {
+            const ok = sec.items.filter(i => i.ok).length;
+            return `<tr><td>${esc(sec.name)}</td><td>${ok}/${sec.items.length} (${pct(ok, sec.items.length)}%)</td><td>${fmt(sec.elapsed)}</td></tr>`;
+          }).join('')}
+        </tbody></table>
+        <table class="data"><thead><tr><th>Dạng</th><th>Đúng</th><th>TB thời gian</th></tr></thead><tbody>
+          ${Object.entries(byType).map(([t, b]) => `<tr><td>${t}</td><td>${b.ok}/${b.n}</td><td>${fmt(b.time / b.n)}</td></tr>`).join('')}
+        </tbody></table>
+      </div>
     </div>
+    ${s.sections.map((sec, si) => `
     <div class="card">
-      <h2>Chi tiết từng câu</h2>
+      <h2>${esc(sec.name)}</h2>
       <p class="muted">Bấm vào một câu để xem lại đề, đáp án và lời giải.</p>
-      ${s.items.map((it, i) => `
-        <details data-i="${i}">
-          <summary class="${it.ok ? 'ok' : 'bad'}">${it.ok ? '✓' : '✗'} Câu ${i + 1} · ${esc(it.id)} · ${it.type} · ${fmt(it.time)}</summary>
+      ${sec.items.map((it, i) => `
+        <details data-s="${si}" data-i="${i}">
+          <summary class="${it.ok ? 'ok' : 'bad'}">${it.ok ? '✓' : '✗'} Câu ${i + 1} · ${it.type} · ${fmt(it.time)}</summary>
           <div class="detail"></div>
         </details>`).join('')}
-    </div>
-    <button class="primary" onclick="show('setup')">Làm bài mới</button>`;
+    </div>`).join('')}
+    <button class="primary" onclick="show('home')">Về danh sách đề</button>`;
   $$('details', el).forEach(d => d.addEventListener('toggle', () => {
     const box = $('.detail', d);
     if (!d.open || box.innerHTML) return;
-    const it = s.items[+d.dataset.i];
-    const q = bank.byId.get(it.id);
-    if (!q) { box.textContent = 'Câu này không còn trong ngân hàng đề.'; return; }
-    const order = it.order || q.options?.map((_, k) => k);
-    box.innerHTML = fullQuestionHtml(q, it.resp, 'review', order, 'r' + d.dataset.i) +
+    const it = s.sections[+d.dataset.s].items[+d.dataset.i];
+    const q = exam?.questions.find(x => x.no === it.no);
+    if (!q) { box.textContent = 'Câu này không còn trong đề hiện tại.'; return; }
+    box.innerHTML = fullQuestionHtml(q, it.resp, 'review', `r${d.dataset.s}-${d.dataset.i}`) +
       (q.explanation ? `<div class="explain"><b>Lời giải:</b><br>${rich(q.explanation, q.ctx)}</div>` : '');
     renderMath(box);
   }));
@@ -544,21 +511,26 @@ function renderResults(s) {
 // ---------- Lịch sử ----------
 function renderHistory() {
   const { sessions } = loadStore();
+  const secScore = (s, n) => {
+    const sec = s.sections.find(x => x.n === n);
+    return sec ? `${sec.items.filter(i => i.ok).length}/${sec.items.length}` : '—';
+  };
   $('#history-list').innerHTML = sessions.length ? `
-    <table class="data clickable"><thead><tr><th>Ngày</th><th>Section</th><th>Điểm</th><th>Thời gian</th></tr></thead><tbody>
+    <table class="data clickable"><thead><tr><th>Ngày</th><th>Đề</th><th>Tổng</th>${SECTIONS.map(s => `<th>S${s.n}</th>`).join('')}<th>Thời gian</th></tr></thead><tbody>
     ${sessions.map((s, i) => [s, i]).reverse().map(([s, i]) => `
-      <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('vi-VN')}</td><td>${SECTION_NAMES[s.section]}</td>
-      <td>${s.correct}/${s.total} (${Math.round(100 * s.correct / s.total)}%)</td><td>${fmt(s.elapsed)}</td></tr>`).join('')}
+      <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('vi-VN')}</td><td>${esc(s.examName)}</td>
+      <td>${s.correct}/${s.total} (${pct(s.correct, s.total)}%)</td>${SECTIONS.map(sec => `<td>${secScore(s, sec.n)}</td>`).join('')}
+      <td>${fmt(s.elapsed)}</td></tr>`).join('')}
     </tbody></table><p class="muted">Bấm vào một dòng để xem lại bài.</p>` : '<p class="muted">Chưa có bài nào.</p>';
 
   const agg = {};
-  for (const s of sessions) for (const it of s.items) {
+  for (const s of sessions) for (const sec of s.sections) for (const it of sec.items) {
     const a = agg[it.type] ??= { n: 0, ok: 0, time: 0 };
     a.n++; a.ok += it.ok; a.time += it.time;
   }
   $('#history-stats').innerHTML = Object.keys(agg).length ? `
-    <table class="data"><thead><tr><th>Dạng</th><th>Số lượt</th><th>Đúng</th><th>TB thời gian</th></tr></thead><tbody>
-    ${Object.entries(agg).map(([t, a]) => `<tr><td>${t}</td><td>${a.n}</td><td>${Math.round(100 * a.ok / a.n)}%</td><td>${fmt(a.time / a.n)}</td></tr>`).join('')}
+    <table class="data"><thead><tr><th>Dạng</th><th>Số câu đã làm</th><th>Đúng</th><th>TB thời gian</th></tr></thead><tbody>
+    ${Object.entries(agg).map(([t, a]) => `<tr><td>${t}</td><td>${a.n}</td><td>${pct(a.ok, a.n)}%</td><td>${fmt(a.time / a.n)}</td></tr>`).join('')}
     </tbody></table>` : '<p class="muted">Chưa có dữ liệu.</p>';
 }
 
@@ -581,8 +553,9 @@ $('#file-import').onchange = async e => {
   try {
     const incoming = JSON.parse(await f.text());
     const store = loadStore();
-    const seen = new Set(store.sessions.map(s => s.date));
-    const add = (incoming.sessions || []).filter(s => !seen.has(s.date));
+    const key = s => s.date + '|' + s.examId;
+    const seen = new Set(store.sessions.map(key));
+    const add = (incoming.sessions || []).filter(s => s.sections && !seen.has(key(s)));
     store.sessions.push(...add);
     store.sessions.sort((a, b) => a.date.localeCompare(b.date));
     saveStore(store);
@@ -598,9 +571,6 @@ $('#btn-clear').onclick = () => {
 
 // ---------- Khởi động ----------
 (async () => {
-  $('#bank-info').textContent = 'Đang tải đề...';
   await loadBank();
-  renderBankInfo();
-  renderFilters();
-  show('setup');
+  show('home');
 })();

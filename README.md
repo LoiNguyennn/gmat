@@ -1,6 +1,13 @@
-# GMAT Practice
+# GMAT Practice (ZA Test)
 
-Trang tĩnh (GitHub Pages) để luyện GMAT Focus: đọc đề từ file Excel trong `data/`, xáo đề, bấm giờ, chấm điểm, lưu lịch sử trong trình duyệt (localStorage).
+Trang tĩnh (GitHub Pages) để luyện đề ZA Test. Mỗi sheet Excel trong `data/` là một đề. Chọn đề (hoặc bấm **Làm đề ngẫu nhiên**) là vào thi luôn. Lịch sử lưu trong trình duyệt (localStorage).
+
+| Section | Nội dung | Thời gian |
+|---|---|---|
+| Section 1 | 20 câu Quantitative | 45 phút |
+| Section 2 | 10 câu Data Insights + 10 câu Verbal | 45 phút |
+
+Hết giờ hoặc bấm "Kết thúc section" thì chuyển sang section sau (không quay lại được). Section 2 bắt đầu tính giờ khi bấm nút "Bắt đầu Section 2". Thời gian mỗi section chỉnh ở hằng `SECTIONS` đầu file `app.js`.
 
 ## Chạy thử trên máy
 
@@ -9,83 +16,55 @@ python3 -m http.server 8000
 # mở http://localhost:8000
 ```
 
-(Không mở trực tiếp `index.html` bằng `file://` được vì trình duyệt chặn tải file Excel.)
-
-## Đưa lên GitHub Pages
-
-Repo → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, thư mục `/ (root)` → Save.
-Vài phút sau trang có ở `https://<username>.github.io/gmat/`.
-
-> GitHub Pages miễn phí yêu cầu repo **public**, nghĩa là file đề trong `data/` ai cũng tải được.
-
 ## Thêm đề
 
-1. Tạo file `.xlsx` trong `data/` (copy `data/sample.xlsx` làm mẫu).
-2. Thêm tên file vào `data/manifest.json`, ví dụ `["sample.xlsx", "quant-01.xlsx"]`.
-3. Commit + push. Nếu có dòng soạn sai, trang sẽ hiện khung lỗi ghi rõ file › sheet › dòng.
+1. Copy `template/ZA_Test_template.xlsx`, điền đề vào sheet `De_01` (sheet `_HuongDan` và `_ViDu` trong template có hướng dẫn và ví dụ đầy đủ).
+2. Thêm đề khác: chuột phải sheet `De_01` → Move or Copy → Create a copy → đổi tên (`De_02`...). Tên sheet là tên đề trên web.
+3. Lưu file vào `data/`, thêm tên file vào `data/manifest.json`, ví dụ `["de_mau.xlsx", "za_test_1.xlsx"]`.
+4. Commit + push. Dòng soạn sai sẽ được báo trên trang chủ: file › sheet › dòng.
 
-Muốn bỏ đề mẫu thì xoá `"sample.xlsx"` khỏi manifest.
+Muốn bỏ đề mẫu thì xoá `"de_mau.xlsx"` khỏi manifest.
 
-### Các loại sheet trong một file
+### Quy tắc sheet
 
-| Sheet | Nhận diện | Dùng cho |
-|---|---|---|
-| Sheet câu hỏi | dòng đầu có cột `id` và `type` | mỗi dòng là một câu. Một file có thể có nhiều sheet câu hỏi |
-| `stimuli` | tên sheet là `stimuli` | bài đọc RC, các tab của MSR |
-| Sheet bảng | mọi sheet còn lại | bảng số liệu, chèn vào câu hỏi bằng `[table:tên_sheet]` |
+- Sheet có cột `type` và `question`, tên **không** bắt đầu bằng `_` → là một đề.
+- Sheet `stimuli` → bài đọc RC, các tab MSR (cột `group`, `title`, `content`). Dùng chung cho các đề trong cùng file, nên đặt group có tiền tố đề: `d01_rc1`.
+- Các sheet còn lại → bảng số liệu, chèn vào câu hỏi bằng `[table:tên_sheet]`.
+- Dòng có `question` trống bị bỏ qua; đề chưa có câu nào không hiện.
 
-### Cột của sheet câu hỏi
+### Cột của sheet đề
 
 | Cột | Ý nghĩa |
 |---|---|
-| `id` | Mã câu, **không được trùng** giữa các file (lịch sử làm bài lưu theo id) |
-| `type` | `PS`, `DS` (Quant/DI), `CR`, `RC` (Verbal), `TPA`, `TA`, `GI`, `MSR` (Data Insights). Section tự suy ra từ type |
-| `difficulty` | Tuỳ ý (`easy`/`medium`/`hard`, hay `1`–`5`…), dùng để lọc |
-| `tags` | Cách nhau bởi dấu phẩy, dùng để lọc |
-| `group` | Với RC/MSR: trỏ tới group trong sheet `stimuli`. Các câu cùng group luôn được xếp liền nhau |
+| `no` | Số thứ tự câu (không trùng trong một đề). Lịch sử làm bài dùng cột này để tìm lại câu |
+| `section` | `1` hoặc `2` |
+| `type` | `PS`, `DS`, `CR`, `RC`, `TPA`, `TA`, `GI`, `MSR` |
+| `group` | RC/MSR: tên group trong sheet `stimuli` |
 | `question` | Nội dung câu hỏi |
-| `A`–`F` | Lựa chọn (ý nghĩa tuỳ dạng, xem bảng dưới) |
-| `parts` | Nhãn phụ, cách nhau bởi `\|` (xem bảng dưới) |
-| `answer` | Đáp án (xem bảng dưới) |
+| `A`–`F` | Lựa chọn (tuỳ dạng) |
+| `parts` | Nhãn phụ, cách nhau bởi `\|` (tuỳ dạng) |
+| `answer` | Đáp án (tuỳ dạng) |
 | `explanation` | Lời giải, hiện khi xem lại bài |
-
-### Cách điền theo từng dạng
 
 | Dạng | `A`–`F` | `parts` | `answer` |
 |---|---|---|---|
-| PS, CR, RC | các đáp án | — | `C` |
-| DS | để trống (5 đáp án DS tự thêm). Viết 2 statement `(1)…` `(2)…` ngay trong `question` | — | `C` |
-| TPA | các lựa chọn (hàng) | `Tên cột 1\|Tên cột 2` | `B\|D` (cột 1 chọn B, cột 2 chọn D) |
-| TA | các mệnh đề | `True\|False` hoặc `Yes\|No`… | `False\|True\|False` (mỗi mệnh đề một giá trị) |
-| GI | mỗi cột là lựa chọn cho một chỗ trống: `A` = `March\|April\|June` cho `[[1]]`, `B` cho `[[2]]`… | — | `June\|twice` |
-| MSR (trắc nghiệm) | các đáp án | — | `C` |
-| MSR (Yes/No) | các mệnh đề | `Yes\|No` | `Yes\|No\|No` |
+| PS, CR, RC, MSR trắc nghiệm | các đáp án | — | `C` |
+| DS | để trống (tự thêm 5 đáp án DS). Viết `(1)…` `(2)…` trong `question` | — | `C` |
+| TPA | các lựa chọn (hàng) | `Cột 1\|Cột 2` | `B\|D` |
+| TA, MSR Yes/No | các mệnh đề | `True\|False` / `Yes\|No` | `False\|True\|False` |
+| GI | mỗi cột là lựa chọn cho một chỗ trống `[[1]]`, `[[2]]`: `March\|April\|June` | — | `June\|twice` |
 
 ### Định dạng trong ô
 
-- Xuống dòng trong ô Excel: **Alt+Enter**
-- In đậm: `**chữ đậm**`
-- Công thức: `\( x^2 + 1 \)` (trong dòng), `$$ \frac{a}{b} $$` (riêng một dòng). Dấu `$` đơn dùng thoải mái cho tiền tệ.
-- Hình: `[img:ten-file.png]` (file đặt trong `images/`) hoặc `[img:https://...]`
-- Bảng: `[table:ten_sheet]`. Bảng bấm tiêu đề cột để sắp xếp như đề thật
-- Chỗ trống GI: `[[1]]`, `[[2]]`
-
-### Sheet `stimuli`
-
-| group | title | content |
-|---|---|---|
-| rc1 | Passage | Nội dung bài đọc… |
-| msr1 | Memo | Nội dung tab 1… |
-| msr1 | Suppliers | `[table:msr1_suppliers]` |
-
-Nhiều dòng cùng `group` thì thành nhiều tab (MSR).
-
-## Cách xáo đề
-
-- Lọc theo section, dạng, độ khó, tag.
-- "Ưu tiên câu chưa làm": câu chưa làm lên trước, rồi câu sai lần gần nhất, cuối cùng là câu đã đúng.
-- Thứ tự đáp án chỉ xáo với CR/RC. PS, MSR giữ nguyên (đáp án số xếp tăng dần), DS cố định.
+| Cú pháp | Ý nghĩa |
+|---|---|
+| Alt+Enter | Xuống dòng |
+| `**chữ**` | In đậm |
+| `\( x^2 \)` / `$$ \frac{a}{b} $$` | Công thức trong dòng / riêng dòng (`$` đơn dùng cho tiền tệ) |
+| `[img:chart.png]` | Hình trong thư mục `images/` (hoặc URL) |
+| `[table:tên_sheet]` | Bảng từ sheet khác (bấm tiêu đề cột để sắp xếp) |
+| `[[1]]` | Chỗ trống dropdown (GI) |
 
 ## Lịch sử
 
-Lưu trong localStorage của trình duyệt đang dùng. Trang **Lịch sử** có nút Xuất/Nhập JSON để sao lưu hoặc chuyển máy.
+Trang **Lịch sử**: điểm từng lần làm (tổng, từng section), tỷ lệ đúng theo dạng, xem lại bài cũ. Nút Xuất/Nhập JSON để sao lưu hoặc chuyển máy.
