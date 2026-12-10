@@ -346,6 +346,19 @@ dialog .actions { justify-content: flex-end; }
   }
   #palette { --bubble: 1.75rem; display: flex; gap: var(--size-2); overflow-x: auto; }
   #q-area { min-height: 0; }
+  /* Danh sách đề: mỗi đề là một hàng gọn, nút Start bên phải */
+  table.register, table.register tbody { display: block; }
+  table.register thead { display: none; }
+  table.register tr {
+    display: grid; grid-template-columns: auto auto 1fr auto; align-items: center;
+    gap: var(--size-1) var(--size-3);
+    padding: var(--size-3) 0; border-bottom: 1px solid var(--rule);
+  }
+  table.register td { padding: 0; border: 0; }
+  table.register td:first-child, table.register td:nth-last-child(2) { grid-column: 1 / 4; }
+  table.register td:last-child { grid-column: 4; grid-row: 1 / 4; }
+  table.register td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-2); }
+  table.register .unit { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -359,7 +359,7 @@ function renderHome() {
     ${bank.exams.map(e => {
       const s = last.get(e.id);
       return `<tr><td><div class="exam-name">${esc(e.name)}</div><div class="muted small">${esc(e.file)}</div></td>
-        ${SECTIONS.map(sec => `<td class="num">${count(e, sec.n)} questions</td>`).join('')}
+        ${SECTIONS.map(sec => `<td class="num" data-label="Section ${sec.n}">${count(e, sec.n)}<span class="unit"> questions</span></td>`).join('')}
         <td class="num">${s ? `${s.correct}/${s.total} correct <span class="muted small">${new Date(s.date).toLocaleDateString('en-GB')}</span>` : '<span class="muted">Not taken</span>'}</td>
         <td><button data-exam="${esc(e.id)}">Start</button></td></tr>`;
     }).join('')}
@@ -577,12 +577,12 @@ function renderHistory() {
     return sec ? `${sec.items.filter(i => i.ok).length}/${sec.items.length}` : '—';
   };
   $('#history-list').innerHTML = sessions.length ? `
-    <table class="data full clickable"><thead><tr><th>Date</th><th>Exam</th><th>Total</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Time</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data full clickable"><thead><tr><th>Date</th><th>Exam</th><th>Total</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Time</th></tr></thead><tbody>
     ${sessions.map((s, i) => [s, i]).reverse().map(([s, i]) => `
       <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('en-GB')}</td><td>${esc(s.examName)}</td>
       <td>${s.correct}/${s.total} (${pct(s.correct, s.total)}%)</td>${SECTIONS.map(sec => `<td>${secScore(s, sec.n)}</td>`).join('')}
       <td>${fmt(s.elapsed)}</td></tr>`).join('')}
-    </tbody></table>` : '<p class="muted">No attempts yet.</p>';
+    </tbody></table></div>` : '<p class="muted">No attempts yet.</p>';
 
   const agg = {};
   for (const s of sessions) for (const sec of s.sections) for (const it of sec.items) {
@@ -590,9 +590,9 @@ function renderHistory() {
     a.n++; a.ok += it.ok; a.time += it.time;
   }
   $('#history-stats').innerHTML = Object.keys(agg).length ? `
-    <table class="data"><thead><tr><th>Type</th><th>Questions</th><th>Correct</th><th>Avg. time</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Type</th><th>Questions</th><th>Correct</th><th>Avg. time</th></tr></thead><tbody>
     ${Object.entries(agg).map(([t, a]) => `<tr><td>${TYPE_NAMES[t]}</td><td>${a.n}</td><td>${pct(a.ok, a.n)}%</td><td>${fmt(a.time / a.n)}</td></tr>`).join('')}
-    </tbody></table>` : '<p class="muted">No data yet.</p>';
+    </tbody></table></div>` : '<p class="muted">No data yet.</p>';
 }
 
 $('#history-list').onclick = e => {
