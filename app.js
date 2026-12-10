@@ -446,10 +446,6 @@ function renderPalette() {
     return `<button data-i="${i}" class="${i === run.idx ? 'cur ' : ''}${it.flag ? 'flag' : ''}" aria-label="${label}"${i === run.idx ? ' aria-current="step"' : ''}>` +
       `<span class="bubble${done ? ' filled' : ''}">${i + 1}</span></button>`;
   }).join('');
-  const items = curSec().items;
-  const done = items.filter(it => isAnswered(it.q, it.resp)).length;
-  const flagged = items.filter(it => it.flag).length;
-  $('#palette-stats').textContent = `Đã trả lời ${done}/${items.length}` + (flagged ? `, đánh dấu ${flagged}` : '');
 }
 
 $('#q-area').addEventListener('change', e => {
@@ -483,7 +479,7 @@ function endSection() {
   run.si++;
   const next = curSec();
   $('#break-title').textContent = `Xong Section ${sec.n}`;
-  $('#break-text').textContent = `Tiếp theo là ${secLabel(next)}: ${next.items.length} câu trong ${next.minutes} phút. Đồng hồ bắt đầu chạy khi bấm nút bên dưới.`;
+  $('#break-text').textContent = `Tiếp theo là ${secLabel(next)}: ${next.items.length} câu trong ${next.minutes} phút.`;
   $('#btn-next-section').textContent = `Bắt đầu Section ${next.n}`;
   show('break');
 }
@@ -525,26 +521,19 @@ function renderResults(s) {
     <div class="page-head">
       <div class="grow">
         <h1>${esc(s.examName)}</h1>
-        <p class="score-line num">${s.correct}/${s.total} câu đúng (${pct(s.correct, s.total)}%)</p>
-        <p class="muted small">Làm ngày ${new Date(s.date).toLocaleString('vi-VN')}, tổng thời gian ${fmt(s.elapsed)}</p>
+        <p class="score-line num">${s.correct}/${s.total} câu đúng</p>
       </div>
       <button class="primary" data-home>Về danh sách đề</button>
     </div>
     <div class="panel">
       <div class="sheet-strip">
         ${s.sections.map((sec, si) => {
-          const ok = sec.items.filter(i => i.ok).length;
           return `<div class="strip-row">
-            <h3>${esc(sec.name)}<span class="num">${ok}/${sec.items.length} đúng trong ${fmt(sec.elapsed)}</span></h3>
+            <h3>${esc(sec.name)}</h3>
             <div class="strip">${sec.items.map((it, i) =>
               `<button data-jump="${si}-${i}" aria-label="Xem lại câu ${i + 1}"><span class="bubble ${mark(it)}">${i + 1}</span></button>`).join('')}</div>
           </div>`;
         }).join('')}
-        <div class="legend">
-          <span><span class="bubble right"></span>Đúng</span>
-          <span><span class="bubble wrong"></span>Sai</span>
-          <span><span class="bubble skipped"></span>Bỏ trống</span>
-        </div>
       </div>
     </div>
     <div>
@@ -556,7 +545,6 @@ function renderResults(s) {
     ${s.sections.map((sec, si) => `
     <div>
       <h2>${esc(sec.name)}</h2>
-      <p class="muted small">Mở từng câu để xem lại đề, đáp án và lời giải.</p>
       ${sec.items.map((it, i) => `
         <details class="review-item" id="rv-${si}-${i}" data-s="${si}" data-i="${i}">
           <summary><span class="bubble ${mark(it)}">${i + 1}</span><span>${TYPE_NAMES[it.type]}</span><span class="time">${fmt(it.time)}</span></summary>
@@ -594,7 +582,7 @@ function renderHistory() {
       <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('vi-VN')}</td><td>${esc(s.examName)}</td>
       <td>${s.correct}/${s.total} (${pct(s.correct, s.total)}%)</td>${SECTIONS.map(sec => `<td>${secScore(s, sec.n)}</td>`).join('')}
       <td>${fmt(s.elapsed)}</td></tr>`).join('')}
-    </tbody></table><p class="muted small">Bấm vào một dòng để xem lại bài.</p>` : '<p class="muted">Chưa có bài nào. Làm xong một đề, kết quả sẽ hiện ở đây.</p>';
+    </tbody></table>` : '<p class="muted">Chưa có bài nào.</p>';
 
   const agg = {};
   for (const s of sessions) for (const sec of s.sections) for (const it of sec.items) {
