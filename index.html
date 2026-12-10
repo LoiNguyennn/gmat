@@ -48,9 +48,18 @@
   <!-- Làm bài -->
   <section id="exam" class="screen" hidden>
     <div id="q-area"></div>
+    <aside id="sidepanel" aria-label="Danh sách câu">
+      <h2>Danh sách câu</h2>
+      <div id="palette"></div>
+      <p id="palette-stats" class="muted small"></p>
+      <div class="legend">
+        <span><span class="bubble filled"></span>Đã trả lời</span>
+        <span class="flag"><span class="bubble"></span>Đánh dấu</span>
+        <span><span class="bubble"></span>Chưa làm</span>
+      </div>
+    </aside>
     <div id="bottombar">
       <button id="btn-flag" aria-pressed="false">Đánh dấu</button>
-      <div id="palette" aria-label="Danh sách câu"></div>
       <div class="actions">
         <button id="btn-prev">Quay lại</button>
         <button id="btn-next">Tiếp theo</button>

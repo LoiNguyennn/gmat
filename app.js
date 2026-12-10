@@ -446,6 +446,10 @@ function renderPalette() {
     return `<button data-i="${i}" class="${i === run.idx ? 'cur ' : ''}${it.flag ? 'flag' : ''}" aria-label="${label}"${i === run.idx ? ' aria-current="step"' : ''}>` +
       `<span class="bubble${done ? ' filled' : ''}">${i + 1}</span></button>`;
   }).join('');
+  const items = curSec().items;
+  const done = items.filter(it => isAnswered(it.q, it.resp)).length;
+  const flagged = items.filter(it => it.flag).length;
+  $('#palette-stats').textContent = `Đã trả lời ${done}/${items.length}` + (flagged ? `, đánh dấu ${flagged}` : '');
 }
 
 $('#q-area').addEventListener('change', e => {
