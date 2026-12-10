@@ -29,6 +29,7 @@
     <div class="where"><span class="exam-name" id="bar-exam"></span><span class="sec-name" id="bar-sec"></span></div>
     <span id="progress" class="num"></span>
     <span id="timer" class="timer" role="timer"></span>
+    <button id="btn-end" class="primary"></button>
   </div>
 </header>
 
@@ -48,12 +49,11 @@
   <section id="exam" class="screen" hidden>
     <div id="q-area"></div>
     <div id="bottombar">
+      <button id="btn-flag" aria-pressed="false">Đánh dấu</button>
       <div id="palette" aria-label="Danh sách câu"></div>
       <div class="actions">
-        <button id="btn-prev">Câu trước</button>
-        <button id="btn-flag" aria-pressed="false">Đánh dấu</button>
-        <button id="btn-next">Câu sau</button>
-        <button id="btn-end" class="primary"></button>
+        <button id="btn-prev">Quay lại</button>
+        <button id="btn-next">Tiếp theo</button>
       </div>
     </div>
   </section>

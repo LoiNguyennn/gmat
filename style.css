@@ -100,6 +100,7 @@ img { max-width: 100%; }
 #quizbar { display: flex; align-items: center; gap: var(--size-5); flex: 1; min-width: 0; }
 #quizbar .where { display: flex; gap: var(--size-3); align-items: baseline; min-width: 0; }
 #quizbar .exam-name { font-weight: 600; white-space: nowrap; }
+#quizbar #btn-end { flex: none; white-space: nowrap; }
 #quizbar .sec-name { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #progress { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
 .timer {
@@ -252,6 +253,7 @@ body.in-exam main { max-width: none; padding: 0; }
 #palette .flag .bubble.filled { box-shadow: inset 0 0 0 2px var(--mark); }
 #palette .flag.cur .bubble { box-shadow: inset 0 0 0 2px var(--mark), 0 0 0 2px var(--sheet), 0 0 0 4px var(--pen); }
 #bottombar .actions { margin-left: auto; flex: none; }
+#btn-flag { flex: none; }
 
 /* ---------- Danh sách đề ---------- */
 .register td, .register th { padding: var(--size-3) var(--size-3); }
@@ -317,12 +319,13 @@ dialog .actions { justify-content: flex-end; }
   :root { --bar-bottom: 7.5rem; }
   main { padding: var(--size-5) var(--size-3) var(--size-9); }
   #topbar { padding: 0 var(--size-3); gap: var(--size-3); }
-  #quizbar .sec-name { display: none; }
+  #quizbar .where { display: none; }
+  #quizbar #btn-end { padding: var(--size-2); }
   .split { grid-template-columns: 1fr; }
   #q-area .split { height: auto; }
   .split > .stimulus { border-right: 0; border-bottom: 1px solid var(--rule); }
-  #bottombar { flex-direction: column; align-items: stretch; gap: var(--size-2); }
-  #bottombar .actions { margin-left: 0; justify-content: space-between; }
+  #bottombar { flex-wrap: wrap; gap: var(--size-2); }
+  #palette { order: -1; flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
