@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +22,8 @@
 <header id="topbar">
   <span class="brand" id="brand">GMAT Practice</span>
   <nav id="nav">
-    <button data-go="home">Đề thi</button>
-    <button data-go="history">Lịch sử</button>
+    <button data-go="home">Exams</button>
+    <button data-go="history">History</button>
   </nav>
   <div id="quizbar" hidden>
     <div class="where"><span class="exam-name" id="bar-exam"></span><span class="sec-name" id="bar-sec"></span></div>
@@ -38,25 +38,24 @@
   <section id="home" class="screen">
     <div id="bank-errors" class="panel errors" hidden></div>
     <div class="page-head">
-      <h1>Đề thi</h1>
+      <h1>Exams</h1>
       <span id="random-note" class="muted small"></span>
-      <button id="btn-random" class="primary">Làm đề ngẫu nhiên</button>
+      <button id="btn-random" class="primary">Random exam</button>
     </div>
-    <div id="exam-list"><p class="muted">Đang tải đề…</p></div>
+    <div id="exam-list"><p class="muted">Loading exams…</p></div>
   </section>
 
   <!-- Làm bài -->
   <section id="exam" class="screen" hidden>
     <div id="q-area"></div>
-    <aside id="sidepanel" aria-label="Danh sách câu">
-      <h2>Danh sách câu</h2>
+    <aside id="sidepanel" aria-label="Questions">
       <div id="palette"></div>
     </aside>
     <div id="bottombar">
-      <button id="btn-flag" aria-pressed="false">Đánh dấu</button>
+      <button id="btn-flag" aria-pressed="false">Flag</button>
       <div class="actions">
-        <button id="btn-prev">Quay lại</button>
-        <button id="btn-next">Tiếp theo</button>
+        <button id="btn-prev">Back</button>
+        <button id="btn-next">Next</button>
       </div>
     </div>
   </section>
@@ -76,16 +75,16 @@
   <!-- Lịch sử -->
   <section id="history" class="screen" hidden>
     <div class="page-head">
-      <h1>Lịch sử</h1>
+      <h1>History</h1>
       <div class="actions">
-        <button id="btn-export">Xuất JSON</button>
-        <label class="filebtn">Nhập JSON<input id="file-import" type="file" accept=".json" hidden></label>
-        <button id="btn-clear" class="danger">Xoá lịch sử</button>
+        <button id="btn-export">Export JSON</button>
+        <label class="filebtn">Import JSON<input id="file-import" type="file" accept=".json" hidden></label>
+        <button id="btn-clear" class="danger">Clear history</button>
       </div>
     </div>
     <div id="history-list"></div>
     <div>
-      <h2>Tỷ lệ đúng theo dạng câu</h2>
+      <h2>Accuracy by question type</h2>
       <div id="history-stats"></div>
     </div>
   </section>
@@ -94,7 +93,7 @@
 <dialog id="dlg">
   <p id="dlg-msg"></p>
   <div class="actions">
-    <button id="dlg-cancel">Huỷ</button>
+    <button id="dlg-cancel">Cancel</button>
     <button id="dlg-ok" class="primary">OK</button>
   </div>
 </dialog>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,37 +31,37 @@
 </style>
 </head>
 <body>
-<header id="topbar"><span class="brand">GMAT Practice</span><nav id="nav"><button onclick="location.href='./'">Về trang làm bài</button></nav></header>
+<header id="topbar"><span class="brand">GMAT Practice</span><nav id="nav"><button onclick="location.href='./'">Back to exams</button></nav></header>
 <main class="guide">
   <h1>Design system</h1>
-  <p class="lead">Nền tảng là Open Props (khoảng cách, bo góc, đổ bóng, chuyển động) cộng token riêng. Ý tưởng chính là phiếu tô trắc nghiệm: ô tròn được tô là điểm nhấn duy nhất, mọi thứ khác là giấy, mực và đường kẻ mảnh. Đổi chế độ sáng/tối của máy để xem bản tối.</p>
+  <p class="lead">Built on Open Props (spacing, radius, shadows, easing) plus project tokens. The idea is an answer sheet: filled bubbles are the only accent; everything else is paper, ink and hairline rules. Switch your system to dark mode to see the dark theme.</p>
 
   <section>
-    <h2>Màu</h2>
+    <h2>Color</h2>
     <div class="swatches" id="swatches"></div>
   </section>
 
   <section>
-    <h2>Chữ</h2>
-    <p class="lead">IBM Plex Sans cho giao diện và câu hỏi: 0/O và 1/l/I khác hẳn nhau, có số đều độ rộng. IBM Plex Serif cho bài đọc dài. Thang chữ tỉ lệ khoảng 1.2, dòng tối đa 68 ký tự.</p>
-    <div class="type-row"><span>step-3 · 28</span><span style="font-size:var(--step-3);font-weight:600">Đề thi tháng 12</span></div>
-    <div class="type-row"><span>step-2 · 23</span><span style="font-size:var(--step-2);font-weight:600">9/11 câu đúng (82%)</span></div>
+    <h2>Type</h2>
+    <p class="lead">IBM Plex Sans for the interface and questions: distinct 0/O and 1/l/I, tabular figures. IBM Plex Serif for long passages. Scale ratio about 1.2, lines capped at 68 characters.</p>
+    <div class="type-row"><span>step-3 · 28</span><span style="font-size:var(--step-3);font-weight:600">December exam</span></div>
+    <div class="type-row"><span>step-2 · 23</span><span style="font-size:var(--step-2);font-weight:600">9/11 correct</span></div>
     <div class="type-row"><span>step-1 · 19</span><span style="font-size:var(--step-1);font-weight:600">Section 2: Data Insights &amp; Verbal</span></div>
-    <div class="type-row"><span>step-0 · 16</span><span>If 3x + 7 = 22, what is the value of x? Số 0 khác chữ O, số 1 khác chữ l.</span></div>
-    <div class="type-row"><span>step-−1 · 13</span><span style="font-size:var(--step--1)" class="muted">Làm ngày 9/12/2026, tổng thời gian 1:24:10</span></div>
+    <div class="type-row"><span>step-0 · 16</span><span>If 3x + 7 = 22, what is the value of x? 0 vs O, 1 vs l.</span></div>
+    <div class="type-row"><span>step-−1 · 13</span><span style="font-size:var(--step--1)" class="muted">9/12/2026, 1:24:10</span></div>
     <div class="type-row"><span>Serif · 17</span><p class="reading" style="margin:0">Ecologists have long assumed that cities are poor habitats for bees. A recent survey, however, found more species of wild bees in urban parks and gardens than in the surrounding farmland.</p></div>
   </section>
 
   <section>
-    <h2>Ô tròn</h2>
-    <p class="lead">Dùng cho đáp án, bảng câu khi làm bài và dải kết quả. Bấm thử để tô.</p>
+    <h2>Bubbles</h2>
+    <p class="lead">Used for answer choices, the question palette and the results strip.</p>
     <div class="demo">
-      <figure><span class="bubble">A</span>Chưa tô</figure>
-      <figure><span class="bubble filled">B</span>Đã tô</figure>
-      <figure><span class="bubble right">C</span>Đúng</figure>
-      <figure><span class="bubble wrong">D</span>Sai</figure>
-      <figure><span class="bubble missed">E</span>Đáp án đúng bị bỏ lỡ</figure>
-      <figure><span class="bubble skipped">7</span>Bỏ trống</figure>
+      <figure><span class="bubble">A</span>Empty</figure>
+      <figure><span class="bubble filled">B</span>Filled</figure>
+      <figure><span class="bubble right">C</span>Correct</figure>
+      <figure><span class="bubble wrong">D</span>Wrong</figure>
+      <figure><span class="bubble missed">E</span>Missed answer</figure>
+      <figure><span class="bubble skipped">7</span>Skipped</figure>
     </div>
     <div class="options" style="margin-top:var(--size-5)">
       <label class="opt"><input class="sr" type="radio" name="demo"><span class="bubble">A</span><span>The new lights use less electricity.</span></label>
@@ -71,7 +71,7 @@
   </section>
 
   <section>
-    <h2>Bảng chọn (TPA, TA, MSR)</h2>
+    <h2>Answer grid (TPA, TA, MSR)</h2>
     <table class="grid">
       <thead><tr><th>Pens</th><th>Notebooks</th><th></th></tr></thead>
       <tbody>
@@ -83,7 +83,7 @@
   </section>
 
   <section>
-    <h2>Bảng câu khi làm bài</h2>
+    <h2>Question palette</h2>
     <div id="palette">
       <button><span class="bubble filled">1</span></button>
       <button class="flag"><span class="bubble filled">2</span></button>
@@ -91,23 +91,23 @@
       <button class="flag"><span class="bubble">4</span></button>
       <button><span class="bubble">5</span></button>
     </div>
-    <p class="muted small" style="margin-top:var(--size-2)">Đã trả lời, đã trả lời và đánh dấu, đang xem, đánh dấu, chưa làm.</p>
+    <p class="muted small" style="margin-top:var(--size-2)">Answered, answered and flagged, current, flagged, unanswered.</p>
   </section>
 
   <section>
-    <h2>Nút</h2>
+    <h2>Buttons</h2>
     <div class="actions">
-      <button class="primary">Nộp bài</button>
-      <button>Tiếp theo</button>
-      <button aria-pressed="true">Đánh dấu</button>
-      <button class="danger">Xoá lịch sử</button>
-      <button disabled>Quay lại</button>
-      <button class="primary big">Bắt đầu Section 2</button>
+      <button class="primary">Submit</button>
+      <button>Next</button>
+      <button aria-pressed="true">Flag</button>
+      <button class="danger">Clear history</button>
+      <button disabled>Back</button>
+      <button class="primary big">Start Section 2</button>
     </div>
   </section>
 
   <section>
-    <h2>Bảng số liệu</h2>
+    <h2>Data table</h2>
     <div class="table-wrap"><table class="data sortable">
       <thead><tr><th>Region</th><th>Sales 2023</th><th>Sales 2024</th><th>Growth (%)</th></tr></thead>
       <tbody><tr><td>North</td><td>120</td><td>138</td><td>15</td></tr><tr><td>South</td><td>200</td><td>210</td><td>5</td></tr><tr><td>West</td><td>150</td><td>135</td><td>-10</td></tr></tbody>
@@ -115,29 +115,29 @@
   </section>
 
   <section>
-    <h2>Lời giải, đồng hồ, hộp thoại</h2>
-    <div class="explain"><h3>Lời giải</h3>B đưa ra một nguyên nhân khác (giảm tốc độ) có thể giải thích việc tai nạn giảm.</div>
+    <h2>Explanation, timer, dialog</h2>
+    <div class="explain"><h3>Explanation</h3>B offers another cause (lower speed limits) that could explain the drop in accidents.</div>
     <div class="demo" style="margin-top:var(--size-5)">
       <span class="timer">32:14</span>
       <span class="timer low">4:51</span>
-      <button onclick="document.getElementById('dlg').showModal()">Mở hộp thoại</button>
+      <button onclick="document.getElementById('dlg').showModal()">Open dialog</button>
     </div>
   </section>
 </main>
 
 <dialog id="dlg">
-  <p>Còn 2 câu chưa trả lời. Kết thúc section này? Sau đó sẽ không quay lại được.</p>
+  <p>2 unanswered. End this section? You can't return to it.</p>
   <div class="actions">
-    <button onclick="dlg.close()">Làm tiếp</button>
-    <button class="primary" onclick="dlg.close()">Kết thúc section</button>
+    <button onclick="dlg.close()">Keep working</button>
+    <button class="primary" onclick="dlg.close()">End section</button>
   </div>
 </dialog>
 
 <script>
   const names = [
-    ['--paper', 'Nền trang'], ['--sheet', 'Mặt giấy'], ['--ink', 'Chữ chính'], ['--ink-2', 'Chữ phụ'],
-    ['--rule', 'Đường kẻ'], ['--pen', 'Mực bút bi'], ['--pen-wash', 'Nền đã chọn'],
-    ['--right', 'Đúng'], ['--wrong', 'Sai'], ['--mark', 'Đánh dấu, sắp hết giờ'],
+    ['--paper', 'Page'], ['--sheet', 'Sheet'], ['--ink', 'Ink'], ['--ink-2', 'Secondary ink'],
+    ['--rule', 'Rule'], ['--pen', 'Pen'], ['--pen-wash', 'Selected background'],
+    ['--right', 'Correct'], ['--wrong', 'Wrong'], ['--mark', 'Flag, low time'],
   ];
   const css = getComputedStyle(document.documentElement);
   document.getElementById('swatches').innerHTML = names.map(([v, label]) =>

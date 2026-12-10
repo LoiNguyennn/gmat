@@ -249,7 +249,6 @@ body.in-exam { background: var(--sheet); }
   border-left: 1px solid var(--rule);
   background: var(--paper);
 }
-#sidepanel h2 { font-size: var(--step--1); color: var(--ink-2); margin-bottom: var(--size-3); }
 #q-area:has(.split) { padding: 0; }
 #q-area .split { height: calc(100dvh - var(--bar-top) - var(--bar-bottom)); }
 #q-area .split > .question { padding-top: var(--size-7); }
@@ -345,7 +344,6 @@ dialog .actions { justify-content: flex-end; }
     height: auto; padding: var(--size-2) var(--size-3);
     border-left: 0; border-top: 1px solid var(--rule); background: var(--sheet);
   }
-  #sidepanel h2 { display: none; }
   #palette { --bubble: 1.75rem; display: flex; gap: var(--size-2); overflow-x: auto; }
   #q-area { min-height: 0; }
 }

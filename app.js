@@ -46,7 +46,7 @@ async function loadBank() {
     const r = await fetch('data/manifest.json', { cache: 'no-cache' });
     files = await r.json();
   } catch (e) {
-    bank.errors.push(`Không đọc được data/manifest.json (${e.message})`);
+    bank.errors.push(`Could not read data/manifest.json (${e.message})`);
   }
   for (const f of files) {
     try {
@@ -54,7 +54,7 @@ async function loadBank() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       parseWorkbook(XLSX.read(await r.arrayBuffer()), f);
     } catch (e) {
-      bank.errors.push(`${f}: không tải được (${e.message})`);
+      bank.errors.push(`${f}: failed to load (${e.message})`);
     }
   }
 }
@@ -86,11 +86,11 @@ function parseWorkbook(wb, file) {
       try {
         const q = buildQuestion(r, ctx);
         q.no = r.no || String(i + 1);
-        if (seen.has(q.no)) throw new Error(`no "${q.no}" bị trùng trong đề`);
+        if (seen.has(q.no)) throw new Error(`duplicate no "${q.no}" in this exam`);
         seen.add(q.no);
         exam.questions.push(q);
       } catch (e) {
-        bank.errors.push(`${file} › ${sh.name} › dòng ${i + 2}: ${e.message}`);
+        bank.errors.push(`${file} › ${sh.name} › row ${i + 2}: ${e.message}`);
       }
     });
     if (exam.questions.length) {
@@ -102,21 +102,21 @@ function parseWorkbook(wb, file) {
 
 function buildQuestion(r, ctx) {
   const type = r.type.toUpperCase();
-  if (!TYPES.includes(type)) throw new Error(`type "${r.type}" không hợp lệ (dùng ${TYPES.join(', ')})`);
+  if (!TYPES.includes(type)) throw new Error(`invalid type "${r.type}" (use ${TYPES.join(', ')})`);
   const section = +r.section;
-  if (!SECTIONS.some(s => s.n === section)) throw new Error(`section "${r.section}" không hợp lệ (dùng ${SECTIONS.map(s => s.n).join(' hoặc ')})`);
+  if (!SECTIONS.some(s => s.n === section)) throw new Error(`invalid section "${r.section}" (use ${SECTIONS.map(s => s.n).join(' or ')})`);
   const q = { type, section, group: (r.group || '').toLowerCase(), text: r.question, explanation: r.explanation || '', ctx };
   const opts = OPT_COLS.map(c => r[c] || '').filter(Boolean);
   const parts = split(r.parts, '|');
   const ans = split(r.answer, '|');
   const letterIdx = (a, n) => {
     const k = LETTERS.indexOf(a.toUpperCase());
-    if (a.length !== 1 || k < 0 || k >= n) throw new Error(`đáp án "${a}" không hợp lệ (phải là A–${LETTERS[n - 1]})`);
+    if (a.length !== 1 || k < 0 || k >= n) throw new Error(`invalid answer "${a}" (must be A–${LETTERS[n - 1]})`);
     return k;
   };
   const labelIdx = (a, labels) => {
     const k = labels.findIndex(l => l.toLowerCase() === a.toLowerCase());
-    if (k < 0) throw new Error(`đáp án "${a}" không khớp lựa chọn nào (${labels.join(' / ')})`);
+    if (k < 0) throw new Error(`answer "${a}" matches no option (${labels.join(' / ')})`);
     return k;
   };
 
@@ -124,31 +124,31 @@ function buildQuestion(r, ctx) {
     q.format = 'tpa';
     q.options = opts;
     q.cols = parts;
-    if (opts.length < 2) throw new Error('TPA cần ít nhất 2 lựa chọn ở cột A–F');
-    if (parts.length !== 2) throw new Error('TPA cần cột parts dạng "Tên cột 1|Tên cột 2"');
-    if (ans.length !== 2) throw new Error('TPA cần answer dạng "B|D"');
+    if (opts.length < 2) throw new Error('TPA needs at least 2 options in columns A–F');
+    if (parts.length !== 2) throw new Error('TPA needs parts like "Column 1|Column 2"');
+    if (ans.length !== 2) throw new Error('TPA needs an answer like "B|D"');
     q.answer = ans.map(a => letterIdx(a, opts.length));
   } else if (type === 'TA' || (type === 'MSR' && parts.length)) {
     q.format = 'yesno';
     q.statements = opts;
     q.labels = parts;
-    if (!opts.length) throw new Error('cần các mệnh đề ở cột A–F');
-    if (parts.length !== 2) throw new Error('cần cột parts dạng "Yes|No" hoặc "True|False"');
-    if (ans.length !== opts.length) throw new Error(`answer cần ${opts.length} giá trị (mỗi mệnh đề một), cách nhau bởi |`);
+    if (!opts.length) throw new Error('needs statements in columns A–F');
+    if (parts.length !== 2) throw new Error('needs parts like "Yes|No" or "True|False"');
+    if (ans.length !== opts.length) throw new Error(`answer needs ${opts.length} values (one per statement), separated by |`);
     q.answer = ans.map(a => labelIdx(a, parts));
   } else if (type === 'GI') {
     q.format = 'gi';
     q.blanks = opts.map(o => split(o, '|'));
     const n = (r.question.match(/\[\[\d+\]\]/g) || []).length;
-    if (!n) throw new Error('GI cần chỗ trống [[1]], [[2]]... trong câu hỏi');
-    if (q.blanks.length !== n) throw new Error(`có ${n} chỗ trống nhưng ${q.blanks.length} cột lựa chọn (A, B...)`);
-    if (ans.length !== n) throw new Error(`answer cần ${n} giá trị, cách nhau bởi |`);
+    if (!n) throw new Error('GI needs blanks [[1]], [[2]]... in the question');
+    if (q.blanks.length !== n) throw new Error(`${n} blanks but ${q.blanks.length} option columns (A, B...)`);
+    if (ans.length !== n) throw new Error(`answer needs ${n} values, separated by |`);
     q.answer = ans.map((a, i) => labelIdx(a, q.blanks[i]));
   } else {
     q.format = 'mcq';
     q.options = type === 'DS' ? DS_OPTIONS : opts;
-    if (q.options.length < 2) throw new Error('cần ít nhất 2 đáp án ở cột A–E');
-    if (ans.length !== 1) throw new Error('answer cần đúng 1 chữ cái');
+    if (q.options.length < 2) throw new Error('needs at least 2 options in columns A–E');
+    if (ans.length !== 1) throw new Error('answer must be a single letter');
     q.answer = [letterIdx(ans[0], q.options.length)];
   }
 
@@ -156,10 +156,10 @@ function buildQuestion(r, ctx) {
   const texts = [r.question, ...opts];
   if (q.group && ctx.stimuli[q.group]) texts.push(...ctx.stimuli[q.group].map(s => s.content));
   for (const t of texts) for (const m of t.matchAll(/\[table:([^\]]+)\]/g)) {
-    if (!ctx.tables[m[1].trim().toLowerCase()]) throw new Error(`không có sheet bảng tên "${m[1]}"`);
+    if (!ctx.tables[m[1].trim().toLowerCase()]) throw new Error(`no table sheet named "${m[1]}"`);
   }
   if ((type === 'RC' || type === 'MSR') && !ctx.stimuli[q.group]) {
-    throw new Error(`${type} cần cột group trỏ tới một group trong sheet stimuli`);
+    throw new Error(`${type} needs a group that exists in the stimuli sheet`);
   }
   return q;
 }
@@ -181,7 +181,7 @@ function tableHtml(rows) {
   const [head, ...body] = rows;
   const cell = c => esc(c).replace(/\n/g, '<br>');
   return '<div class="table-wrap"><table class="data sortable"><thead><tr>' +
-    head.map((h, i) => `<th data-col="${i}" title="Bấm để sắp xếp">${cell(h)}</th>`).join('') +
+    head.map((h, i) => `<th data-col="${i}" title="Sort">${cell(h)}</th>`).join('') +
     '</tr></thead><tbody>' +
     body.map(r => '<tr>' + head.map((_, i) => `<td>${cell(r[i] ?? '')}</td>`).join('') + '</tr>').join('') +
     '</tbody></table></div>';
@@ -264,7 +264,7 @@ function questionHtml(q, resp, mode, name) {
 
   const blank = q.format !== 'gi' ? null : i => {
     const cls = !review ? '' : resp?.[i] === q.answer[i] ? 'right' : 'wrong';
-    return `<select data-part="${i}" class="${cls}"${review ? ' disabled' : ''}><option value="">chọn</option>` +
+    return `<select data-part="${i}" class="${cls}"${review ? ' disabled' : ''}><option value="">Select</option>` +
       q.blanks[i].map((o, k) => `<option value="${k}"${resp?.[i] === k ? ' selected' : ''}>${esc(o)}</option>`).join('') +
       '</select>' + (review && resp?.[i] !== q.answer[i] ? ` <span class="fix">${esc(q.blanks[i][q.answer[i]])}</span>` : '');
   };
@@ -341,27 +341,27 @@ function lastSessionByExam() {
 function renderHome() {
   const err = $('#bank-errors');
   err.hidden = !bank.errors.length;
-  err.innerHTML = `<h2>${bank.errors.length} dòng soạn sai, đã bị bỏ qua</h2><ul>` +
+  err.innerHTML = `<h2>${bank.errors.length} rows skipped due to errors</h2><ul>` +
     bank.errors.map(e => `<li>${esc(e)}</li>`).join('') + '</ul>';
 
   $('#btn-random').hidden = !bank.exams.length;
   if (!bank.exams.length) {
     $('#random-note').textContent = '';
-    $('#exam-list').innerHTML = '<p class="muted">Chưa có đề nào. Thêm file Excel vào thư mục data/ và khai báo trong data/manifest.json.</p>';
+    $('#exam-list').innerHTML = '<p class="muted">No exams yet. Add an Excel file to data/ and list it in data/manifest.json.</p>';
     return;
   }
   const last = lastSessionByExam();
   const fresh = bank.exams.filter(e => !last.has(e.id)).length;
-  $('#random-note').textContent = fresh ? `Còn ${fresh}/${bank.exams.length} đề chưa làm` : 'Đã làm hết các đề';
+  $('#random-note').textContent = fresh ? `${fresh}/${bank.exams.length} not taken yet` : 'All exams taken';
   const count = (e, n) => e.questions.filter(q => q.section === n).length;
   $('#exam-list').innerHTML = `
-    <table class="data register full"><thead><tr><th>Đề</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Lần gần nhất</th><th></th></tr></thead><tbody>
+    <table class="data register full"><thead><tr><th>Exam</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Last attempt</th><th></th></tr></thead><tbody>
     ${bank.exams.map(e => {
       const s = last.get(e.id);
       return `<tr><td><div class="exam-name">${esc(e.name)}</div><div class="muted small">${esc(e.file)}</div></td>
-        ${SECTIONS.map(sec => `<td class="num">${count(e, sec.n)} câu</td>`).join('')}
-        <td class="num">${s ? `${s.correct}/${s.total} đúng <span class="muted small">${new Date(s.date).toLocaleDateString('vi-VN')}</span>` : '<span class="muted">Chưa làm</span>'}</td>
-        <td><button data-exam="${esc(e.id)}">Làm đề</button></td></tr>`;
+        ${SECTIONS.map(sec => `<td class="num">${count(e, sec.n)} questions</td>`).join('')}
+        <td class="num">${s ? `${s.correct}/${s.total} correct <span class="muted small">${new Date(s.date).toLocaleDateString('en-GB')}</span>` : '<span class="muted">Not taken</span>'}</td>
+        <td><button data-exam="${esc(e.id)}">Start</button></td></tr>`;
     }).join('')}
     </tbody></table>`;
 }
@@ -399,7 +399,7 @@ function startSection() {
   run.lastSwitch = sec.start;
   run.deadline = sec.start + sec.minutes * 60000;
   run.timerId = setInterval(tick, 1000);
-  $('#btn-end').textContent = run.si === run.secs.length - 1 ? 'Nộp bài' : 'Kết thúc section';
+  $('#btn-end').textContent = run.si === run.secs.length - 1 ? 'Submit' : 'End section';
   $('#bar-exam').textContent = run.exam.name;
   $('#bar-sec').textContent = secLabel(sec);
   show('exam');
@@ -415,7 +415,7 @@ function tick() {
     clearInterval(run.timerId);
     const name = secLabel(curSec());
     endSection();
-    dialog(`Hết giờ ${name}.`);
+    dialog(`Time's up for ${name}.`);
   }
 }
 
@@ -432,7 +432,7 @@ function renderCurrent() {
   const area = $('#q-area');
   area.innerHTML = fullQuestionHtml(it.q, it.resp, 'exam', 'q');
   renderMath(area);
-  $('#progress').textContent = `Câu ${run.idx + 1}/${sec.items.length}`;
+  $('#progress').textContent = `Question ${run.idx + 1}/${sec.items.length}`;
   $('#btn-prev').disabled = run.idx === 0;
   $('#btn-next').disabled = run.idx === sec.items.length - 1;
   $('#btn-flag').setAttribute('aria-pressed', it.flag);
@@ -442,7 +442,7 @@ function renderCurrent() {
 function renderPalette() {
   $('#palette').innerHTML = curSec().items.map((it, i) => {
     const done = isAnswered(it.q, it.resp);
-    const label = `Câu ${i + 1}${done ? ', đã trả lời' : ''}${it.flag ? ', đã đánh dấu' : ''}`;
+    const label = `Question ${i + 1}${done ? ', answered' : ''}${it.flag ? ', flagged' : ''}`;
     return `<button data-i="${i}" class="${i === run.idx ? 'cur ' : ''}${it.flag ? 'flag' : ''}" aria-label="${label}"${i === run.idx ? ' aria-current="step"' : ''}>` +
       `<span class="bubble${done ? ' filled' : ''}">${i + 1}</span></button>`;
   }).join('');
@@ -461,9 +461,9 @@ $('#btn-flag').onclick = () => { const it = curItem(); it.flag = !it.flag; $('#b
 $('#btn-end').onclick = async () => {
   const left = curSec().items.filter(it => !isAnswered(it.q, it.resp)).length;
   const last = run.si === run.secs.length - 1;
-  const msg = (left ? `Còn ${left} câu chưa trả lời. ` : '') +
-    (last ? 'Nộp bài và xem kết quả?' : 'Kết thúc section này? Sau đó sẽ không quay lại được.');
-  if (await dialog(msg, { ok: last ? 'Nộp bài' : 'Kết thúc section', cancel: 'Làm tiếp' })) {
+  const msg = (left ? `${left} unanswered. ` : '') +
+    (last ? 'Submit and see your results?' : 'End this section? You can\'t return to it.');
+  if (await dialog(msg, { ok: last ? 'Submit' : 'End section', cancel: 'Keep working' })) {
     clearInterval(run.timerId);
     endSection();
   }
@@ -478,9 +478,9 @@ function endSection() {
   if (run.si === run.secs.length - 1) return finishExam();
   run.si++;
   const next = curSec();
-  $('#break-title').textContent = `Xong Section ${sec.n}`;
-  $('#break-text').textContent = `Tiếp theo là ${secLabel(next)}: ${next.items.length} câu trong ${next.minutes} phút.`;
-  $('#btn-next-section').textContent = `Bắt đầu Section ${next.n}`;
+  $('#break-title').textContent = `Section ${sec.n} complete`;
+  $('#break-text').textContent = `Next: ${secLabel(next)}, ${next.items.length} questions in ${next.minutes} minutes.`;
+  $('#btn-next-section').textContent = `Start Section ${next.n}`;
   show('break');
 }
 $('#btn-next-section').onclick = startSection;
@@ -521,9 +521,9 @@ function renderResults(s) {
     <div class="page-head">
       <div class="grow">
         <h1>${esc(s.examName)}</h1>
-        <p class="score-line num">${s.correct}/${s.total} câu đúng</p>
+        <p class="score-line num">${s.correct}/${s.total} correct</p>
       </div>
-      <button class="primary" data-home>Về danh sách đề</button>
+      <button class="primary" data-home>Back to exams</button>
     </div>
     <div class="panel">
       <div class="sheet-strip">
@@ -531,14 +531,14 @@ function renderResults(s) {
           return `<div class="strip-row">
             <h3>${esc(sec.name)}</h3>
             <div class="strip">${sec.items.map((it, i) =>
-              `<button data-jump="${si}-${i}" aria-label="Xem lại câu ${i + 1}"><span class="bubble ${mark(it)}">${i + 1}</span></button>`).join('')}</div>
+              `<button data-jump="${si}-${i}" aria-label="Review question ${i + 1}"><span class="bubble ${mark(it)}">${i + 1}</span></button>`).join('')}</div>
           </div>`;
         }).join('')}
       </div>
     </div>
     <div>
-      <h2>Theo dạng câu</h2>
-      <table class="data"><thead><tr><th>Dạng</th><th>Đúng</th><th>Thời gian TB</th></tr></thead><tbody>
+      <h2>By question type</h2>
+      <table class="data"><thead><tr><th>Type</th><th>Correct</th><th>Avg. time</th></tr></thead><tbody>
         ${Object.entries(byType).map(([t, b]) => `<tr><td>${TYPE_NAMES[t]}</td><td>${b.ok}/${b.n}</td><td>${fmt(b.time / b.n)}</td></tr>`).join('')}
       </tbody></table>
     </div>
@@ -562,9 +562,9 @@ function renderResults(s) {
     if (!d.open || box.innerHTML) return;
     const it = s.sections[+d.dataset.s].items[+d.dataset.i];
     const q = exam?.questions.find(x => x.no === it.no);
-    if (!q) { box.innerHTML = '<p class="muted">Câu này không còn trong đề hiện tại.</p>'; return; }
+    if (!q) { box.innerHTML = '<p class="muted">This question is no longer in the exam.</p>'; return; }
     box.innerHTML = fullQuestionHtml(q, it.resp, 'review', `r${d.dataset.s}-${d.dataset.i}`) +
-      (q.explanation ? `<div class="explain"><h3>Lời giải</h3>${rich(q.explanation, q.ctx)}</div>` : '');
+      (q.explanation ? `<div class="explain"><h3>Explanation</h3>${rich(q.explanation, q.ctx)}</div>` : '');
     renderMath(box);
   }));
 }
@@ -577,12 +577,12 @@ function renderHistory() {
     return sec ? `${sec.items.filter(i => i.ok).length}/${sec.items.length}` : '—';
   };
   $('#history-list').innerHTML = sessions.length ? `
-    <table class="data full clickable"><thead><tr><th>Ngày</th><th>Đề</th><th>Tổng</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Thời gian</th></tr></thead><tbody>
+    <table class="data full clickable"><thead><tr><th>Date</th><th>Exam</th><th>Total</th>${SECTIONS.map(s => `<th>Section ${s.n}</th>`).join('')}<th>Time</th></tr></thead><tbody>
     ${sessions.map((s, i) => [s, i]).reverse().map(([s, i]) => `
-      <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('vi-VN')}</td><td>${esc(s.examName)}</td>
+      <tr data-i="${i}"><td>${new Date(s.date).toLocaleString('en-GB')}</td><td>${esc(s.examName)}</td>
       <td>${s.correct}/${s.total} (${pct(s.correct, s.total)}%)</td>${SECTIONS.map(sec => `<td>${secScore(s, sec.n)}</td>`).join('')}
       <td>${fmt(s.elapsed)}</td></tr>`).join('')}
-    </tbody></table>` : '<p class="muted">Chưa có bài nào.</p>';
+    </tbody></table>` : '<p class="muted">No attempts yet.</p>';
 
   const agg = {};
   for (const s of sessions) for (const sec of s.sections) for (const it of sec.items) {
@@ -590,9 +590,9 @@ function renderHistory() {
     a.n++; a.ok += it.ok; a.time += it.time;
   }
   $('#history-stats').innerHTML = Object.keys(agg).length ? `
-    <table class="data"><thead><tr><th>Dạng</th><th>Số câu đã làm</th><th>Đúng</th><th>Thời gian TB</th></tr></thead><tbody>
+    <table class="data"><thead><tr><th>Type</th><th>Questions</th><th>Correct</th><th>Avg. time</th></tr></thead><tbody>
     ${Object.entries(agg).map(([t, a]) => `<tr><td>${TYPE_NAMES[t]}</td><td>${a.n}</td><td>${pct(a.ok, a.n)}%</td><td>${fmt(a.time / a.n)}</td></tr>`).join('')}
-    </tbody></table>` : '<p class="muted">Chưa có dữ liệu.</p>';
+    </tbody></table>` : '<p class="muted">No data yet.</p>';
 }
 
 $('#history-list').onclick = e => {
@@ -620,14 +620,14 @@ $('#file-import').onchange = async e => {
     store.sessions.push(...add);
     store.sessions.sort((a, b) => a.date.localeCompare(b.date));
     saveStore(store);
-    dialog(`Đã nhập ${add.length} bài làm.`);
+    dialog(`Imported ${add.length} attempts.`);
     renderHistory();
   } catch (err) {
-    dialog('Không đọc được file này: ' + err.message);
+    dialog('Could not read this file: ' + err.message);
   }
 };
 $('#btn-clear').onclick = async () => {
-  if (await dialog('Xoá toàn bộ lịch sử làm bài? Nên xuất JSON để sao lưu trước.', { ok: 'Xoá lịch sử', cancel: 'Huỷ' })) {
+  if (await dialog('Clear all history? Export JSON first if you want a backup.', { ok: 'Clear history', cancel: 'Cancel' })) {
     saveStore({ sessions: [] });
     renderHistory();
   }
