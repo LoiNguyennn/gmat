@@ -20,10 +20,8 @@ python3 -m http.server 8000
 
 1. Copy `template/ZA_Test_template.xlsx`, điền đề vào sheet `De_01` (sheet `_HuongDan` và `_ViDu` trong template có hướng dẫn và ví dụ đầy đủ).
 2. Thêm đề khác: chuột phải sheet `De_01` → Move or Copy → Create a copy → đổi tên (`De_02`...). Tên sheet là tên đề trên web.
-3. Lưu file vào `data/`, thêm tên file vào `data/manifest.json`, ví dụ `["de_mau.xlsx", "za_test_1.xlsx"]`.
+3. Lưu file vào `data/`, thêm tên file vào `data/manifest.json`, ví dụ `["GMAT_De_01.xlsx", "za_test_1.xlsx"]`.
 4. Commit + push. Dòng soạn sai sẽ được báo trên trang chủ: file › sheet › dòng.
-
-Muốn bỏ đề mẫu thì xoá `"de_mau.xlsx"` khỏi manifest.
 
 ### Quy tắc sheet
 
